@@ -1,6 +1,6 @@
 // Con internet pide siempre lo último y lo guarda; sin internet usa lo guardado.
 // shortcut: con una red muy lenta espera a que responda; si molesta, poner un tiempo límite.
-const CAJA = 'estanque', TODO = ['./', 'motor.js', 'dibujos.js', 'sonido.js', 'app.js', 'tu-normal.webp', 'tu-feliz.webp', 'tu-duda.webp', 'outfit.woff2', 'playfair.woff2', 'manifest.webmanifest', 'icono-192.png', 'icono-512.png'];
+const CAJA = 'estanque', TODO = ['./', 'motor.js', 'dibujos.js', 'sonido.js', 'app.js', 'outfit.woff2', 'manifest.webmanifest', 'icono-192.png', 'icono-512.png', 'fondo-bosque.webp', 'fondo-cine.webp', 'fondo-club.webp', 'fondo-teatro.webp', 'maqueta-bosque.webp', 'maqueta-cine.webp', 'maqueta-club.webp', 'maqueta-teatro.webp', 'tu-duda.webp', 'tu-feliz.webp', 'tu-normal.webp', 'voz-bosque.webp', 'voz-cine.webp', 'voz-club.webp', 'voz-teatro.webp'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CAJA).then(c => c.addAll(TODO.map(u => new Request(u, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

@@ -118,7 +118,9 @@ const Motor = (() => {
   const desvio = (f, n) => { const s = 12 * Math.log2(f / hz(n)); return s - 12 * Math.round(s / 12); };
   const flojas = (stats, n = 6) => Object.keys(stats).filter(c => stats[c].fallo > .1).sort((a, b) => stats[b].fallo - stats[a].fallo).slice(0, n);
 
-  const nuevo = () => ({ hechas: {}, stats: {}, dias: {}, ultimo: '', racha: 0, reto: '', ajustes: { t: 0, puesto: -1, sonido: 'suave' } });
+  const nuevo = () => ({ hechas: {}, stats: {}, dias: {}, ultimo: '', racha: 0, reto: '', ajustes: { t: 0, puesto: -1, sonido: 'suave', nombre: '' } });
+  // El nombre se pinta en la página: solo letras, números, espacios y . ' -
+  const limpiaNombre = x => (typeof x === 'string' ? x : '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 20);
   // Fecha local, no UTC: a las 00:30 en Madrid ya es el día siguiente
   const dia = (d = new Date()) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-');
   const ayer = d => dia(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1));
@@ -149,12 +151,12 @@ const Motor = (() => {
     for (const [k, v] of pares(d.dias)) if (fecha(k) && Array.isArray(v) && num(v[0], 0, 1e5) && num(v[1], 0, v[0])) p.dias[k] = [v[0], v[1]];
     if (fecha(d.ultimo) && num(d.racha, 0, 1e4)) { p.ultimo = d.ultimo; p.racha = d.racha; }
     if (fecha(d.reto)) p.reto = d.reto;
-    const a = d.ajustes; if (a && num(a.t, 0, 1e14) && num(a.puesto, -1, 3) && SONIDOS.some(s => s[0] === a.sonido)) p.ajustes = { t: a.t, puesto: a.puesto, sonido: a.sonido };
+    const a = d.ajustes; if (a && num(a.t, 0, 1e14) && num(a.puesto, -1, 3) && SONIDOS.some(s => s[0] === a.sonido)) p.ajustes = { t: a.t, puesto: a.puesto, sonido: a.sonido, nombre: limpiaNombre(a.nombre) };
     return p;
   }
   const llave = (z, l) => ZONAS[z].id + '-' + l;
   const siguiente = (p, z) => { const i = ZONAS[z].lecciones.findIndex((_, i) => !(llave(z, i) in p.hechas)); return i < 0 ? 5 : i; };
 
-  return { ZONAS, INTERVALOS, SONIDOS, CANCIONES, nota, hz, semilla, pregunta, pista, baraja, ajusta, escucha, desvio, flojas, nuevo, dia, racha, buenas, apunta, termina, junta, limpia, llave, siguiente };
+  return { ZONAS, INTERVALOS, SONIDOS, CANCIONES, nota, hz, semilla, pregunta, pista, baraja, ajusta, escucha, desvio, flojas, nuevo, dia, racha, buenas, apunta, termina, junta, limpia, limpiaNombre, llave, siguiente };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;
