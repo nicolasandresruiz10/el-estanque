@@ -1,6 +1,6 @@
 // Con internet pide siempre lo último y lo guarda; sin internet usa lo guardado.
 // shortcut: con una red muy lenta espera a que responda; si molesta, poner un tiempo límite.
-const CAJA = 'estanque', TODO = ['./', 'motor.js', 'dibujos.js', 'app.js', 'rana.png', 'outfit.woff2', 'manifest.webmanifest', 'icono-192.png', 'icono-512.png'];
+const CAJA = 'estanque', TODO = ['./', 'motor.js', 'dibujos.js', 'sonido.js', 'app.js', 'tu-normal.webp', 'tu-feliz.webp', 'tu-duda.webp', 'outfit.woff2', 'manifest.webmanifest', 'icono-192.png', 'icono-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CAJA).then(c => c.addAll(TODO.map(u => new Request(u, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

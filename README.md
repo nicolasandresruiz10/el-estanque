@@ -1,5 +1,5 @@
-# El estanque
+# Oído Fino
 
-App para entrenar el oído musical: agudas y graves, notas, intervalos, acordes y teclas negras. Se puede instalar en el móvil y funciona sin internet.
+App para entrenar el oído musical: agudas y graves, notas, intervalos, acordes y teclas negras. Con reto diario, micrófono para cantar, estadísticas y premios. Se puede instalar en el móvil y funciona sin internet.
 
 Letra: Outfit (licencia en `outfit-LICENSE.txt`).
