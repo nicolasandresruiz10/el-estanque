@@ -1,9 +1,7 @@
 {
-const { ZONAS, INTERVALOS, CANCIONES, SONIDOS, nota } = Motor, { MUNDOS, OJOS, TU, PREMIOS, tu, animal, garza, libelula } = Dibujos;
+const { ZONAS, INTERVALOS, CANCIONES, SONIDOS, nota } = Motor, { FONDO, VELO, PREMIOS, defs, figura, foco, tu } = Dibujos, { llave } = Motor;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], app = $('#app');
-const GRIS = ['#8FA6A3', '#5C7573', '#DCE5E1'];
 const EN_CLAUDE = !!window.claude, EN_WEB = !EN_CLAUDE && location.protocol.startsWith('http');
-const pinta = n => { const { color, oscuro } = nota(n); return [color, oscuro, '#F8EFD8']; };
 const nombre = n => `${nota(n).n}, ${nota(n).l}`;
 const espera = ms => new Promise(r => setTimeout(r, ms));
 let sal = null; // lo que hay que apagar al salir de una pantalla (micro, relojes...)
@@ -74,25 +72,28 @@ async function conecta() {
 }
 const notaNube = () => { const e = $('#nube'); if (e) e.hidden = nube !== 'mal'; };
 const cambia = (que) => { P = { ...P, ajustes: { ...P.ajustes, ...que, t: Date.now() } }; guardaAqui(); sube(); };
-const ganado = i => i + '-5' in P.hechas;
-const yo = (cara, fondo, attrs) => tu(cara, P.ajustes.puesto, fondo, attrs);
+const ganado = i => i >= 0 && llave(i, 5) in P.hechas;
+const yo = (cara, attrs) => tu(cara, ganado(P.ajustes.puesto) ? P.ajustes.puesto : -1, attrs);
+const LECCIONES = ZONAS.length * 6;
+document.body.insertAdjacentHTML('afterbegin', defs);
 
 // ---------- piezas ----------
 const trazo = (d, t = 24, g = 2) => `<svg aria-hidden="true" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 const ASPA = trazo('M5 5 L19 19 M19 5 L5 19', 22, 2.6), OTRA = trazo('M4 12 A8 8 0 1 1 7 18 M4 6 V12 H10', 24, 2.2), PLAY = '<svg aria-hidden="true" width="14" height="16" viewBox="0 0 16 18" style="margin-right:9px;vertical-align:-1px"><path d="M2 2 L14 9 L2 16Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const flecha = d => trazo(d < 0 ? 'M15 5 L8 12 L15 19' : 'M9 5 L16 12 L9 19', 22, 2.8);
 const cabecera = (titulo, encima = '') => `<header><div class="fila" style="gap:4px"><button class="redondo" id="salir" aria-label="Volver" style="margin-left:-13px">${ASPA}</button>${encima ? `<span class="gris" style="font-size:16px">${encima}</span></div><h1 style="margin-top:2px">${titulo}</h1>` : `<h1>${titulo}</h1></div>`}</header>`;
-const letrero = (x, y, t) => { const w = Math.max(64, t.length * 9 + 22); return `<rect x="${x - w / 2}" y="${y}" width="${w}" height="32" rx="9" fill="var(--fondo)"/><text x="${x}" y="${y + 22}" font-size="17" font-weight="600">${t}</text>`; };
+const sala = (mundo, encima) => `<svg viewBox="0 0 390 326" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${FONDO[mundo]}${encima}</svg>`;
+const letrero = (x, y, t) => { const w = Math.max(56, t.length * 9 + 24); return `<rect x="${x - w / 2}" y="${y}" width="${w}" height="30" rx="15" fill="var(--fondo)" fill-opacity=".82" stroke="#C79F5F" stroke-opacity=".6"/><text x="${x}" y="${y + 20.500}" font-size="16" font-weight="600">${t}</text>`; };
 const MENU = [['mapa', 'Camino', 'M6 20 a2.500 2.500 0 1 0 0 -.1 M8.500 19 H15 a3.500 3.500 0 0 0 0 -7 H9 a3.500 3.500 0 0 1 0 -7 H15 M18 7.500 a2.500 2.500 0 1 0 0 -.1'], ['practicar', 'Practicar', 'M9 18 V5 L19 3 V16 M9 18 a3 3 0 1 1 -3 -3 a3 3 0 0 1 3 3 M19 16 a3 3 0 1 1 -3 -3 a3 3 0 0 1 3 3'], ['oido', 'Mi oído', 'M4 20 V13 M10 20 V8 M16 20 V11 M22 20 V4'], ['perfil', 'Perfil', 'M12 12 a4 4 0 1 0 0 -8 a4 4 0 0 0 0 8 M4 21 a8 8 0 0 1 16 0']];
 const PANTALLA = { mapa: () => mapa(), practicar: () => practicar(), oido: () => miOido(), perfil: () => perfil() };
 const menu = () => `<nav>${MENU.map(([id, t, d]) => `<button data-ir="${id}" ${V.p === id ? 'aria-current="page"' : ''}>${trazo(d, 24, 2)}<span>${t}</span></button>`).join('')}</nav>`;
 const enlazaMenu = () => $$('[data-ir]').forEach(b => b.onclick = () => { suelta(); PANTALLA[b.dataset.ir](); });
 
-function piano({ base = 0, activas, colores = true, marcas = {} }) {
+function piano({ base = 0, activas, marcas = {} }) {
   const tecla = (s, negra, estilo) => {
     const n = base + s, k = nota(n), on = !activas || activas.includes(n);
     if (negra && !on) return `<button class="tecla negra" disabled aria-hidden="true" tabindex="-1" style="${estilo}"></button>`;
-    const dentro = negra ? `<b>${k.l}</b>${k.n}<b>${k.l2}</b>${k.n2}` : `<span style="background:${on && colores ? k.color : 'transparent'}"><b>${k.l}</b>${k.n}</span>`;
+    const dentro = negra ? `<b>${k.l}</b>${k.n}<b>${k.l2}</b>${k.n2}` : `<b>${k.l}</b>${k.n}`;
     return `<button class="tecla ${negra ? 'negra' : ''} ${marcas[n] || ''}" data-n="${n}" ${on ? '' : 'disabled'} style="${estilo}" aria-label="${k.n}${negra ? ' o ' + k.n2 : ''}">${dentro}</button>`;
   };
   return `<div class="piano">${[0, 2, 4, 5, 7, 9, 11].map(s => tecla(s, false, '')).join('')}${NEGRAS.map(([s, i]) => tecla(s, true, `left:${(i * 100 / 7 - 5.2).toFixed(2)}%`)).join('')}</div>`;
@@ -108,22 +109,24 @@ function alTocar(fn) {
 const destello = t => { t.classList.add('toca'); setTimeout(() => t.classList.remove('toca'), 260); };
 
 // ---------- camino ----------
-const NODOS = [[105, 540], [270, 458], [112, 376], [250, 294], [110, 216], [250, 134]];
-const zonaActual = () => { const z = ZONAS.findIndex((_, z) => ZONAS[z].lecciones.some((l, i) => !(z + '-' + i in P.hechas))); return z < 0 ? ZONAS.length - 1 : z; };
-const abierta = (z, l) => l === 0 || z + '-' + (l - 1) in P.hechas || z + '-' + l in P.hechas;
+const NODOS = [[104, 538], [276, 458], [112, 376], [272, 296], [112, 218], [262, 134]];
+const hecha = (z, l) => llave(z, l) in P.hechas;
+const zonaActual = () => { const z = ZONAS.findIndex((x, z) => x.lecciones.some((_, l) => !hecha(z, l))); return z < 0 ? ZONAS.length - 1 : z; };
+const abierta = (z, l) => l === 0 || hecha(z, l - 1) || hecha(z, l);
 function dibujaZona(z) {
-  const zona = ZONAS[z], m = MUNDOS[zona.mundo], sig = Motor.siguiente(P, z);
+  const zona = ZONAS[z], sig = Motor.siguiente(P, z), velo = VELO[zona.mundo];
   const nodos = zona.lecciones.map((l, i) => {
-    const [x, y] = NODOS[i], hecha = z + '-' + i in P.hechas, ok = abierta(z, i), rx = i === sig ? 62 : i === 5 ? 56 : 48, ry = rx * .46, bajo = y + (i === sig ? 52 : 43);
-    return `<g class="nodo" role="button" tabindex="0" data-l="${i}" aria-label="Lección ${i + 1}, ${l.nombre}, ${l.que}${hecha ? ', hecha' : ok ? '' : ', cerrada'}"><rect x="${x - 76}" y="${y - 36}" width="152" height="100" fill="transparent"/><ellipse class="aro" cx="${x}" cy="${y + 2}" rx="${rx + 9}" ry="${ry + 6}" fill="none" stroke="#F4E7B8" stroke-width="3" opacity="0"/>${m.piso(x, y, rx, ry, m.pisos[i === sig ? 1 : hecha ? 0 : 2])}${hecha && i !== sig && i !== 5 ? `<path d="M${x - 16} ${y} l11 10 l21 -20" fill="none" stroke="#0D2A31" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><path d="M${x - 16} ${y} l11 10 l21 -20" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}<text x="${x}" y="${bajo}" font-size="17" font-weight="600">${l.nombre}</text><text x="${x}" y="${bajo + 17}" font-size="14.500" class="suave">${l.que}</text></g>`;
+    const [x, y] = NODOS[i], lista = hecha(z, i), aqui = i === sig, bajo = y + (aqui ? 62 : 50);
+    const dentro = aqui ? `<circle cx="${x}" cy="${y}" r="74" fill="url(#d-halo)" opacity=".7"/>${yo('normal', `x="${x - 40}" y="${y - 40}" width="80" height="80"`)}`
+      : `<circle cx="${x}" cy="${y + 3}" r="28" fill="#000" opacity=".45"/><circle cx="${x}" cy="${y}" r="27" fill="url(#${lista ? 'd-medalla' : 'd-apagada'})" stroke="${lista ? '#FBEBC4' : '#C79F5F'}" stroke-opacity="${lista ? .9 : .45}" stroke-width="1.500"/>${lista ? `<path d="M${x - 10} ${y + 1} l7 7 l14 -15" fill="none" stroke="#2A1C0C" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>` : i === 5 ? `<path d="M${x} ${y - 13} l3.900 8 8.800 1.200 -6.400 6.100 1.600 8.700 -7.900 -4.200 -7.900 4.200 1.600 -8.700 -6.400 -6.100 8.800 -1.200Z" fill="#C79F5F"/>` : `<text x="${x}" y="${y + 7}" font-size="20" class="titulo" opacity=".85">${i + 1}</text>`}`;
+    return `<g class="nodo" role="button" tabindex="0" data-l="${i}" aria-label="Lección ${i + 1}, ${l.nombre}, ${l.que}${lista ? ', hecha' : abierta(z, i) ? '' : ', cerrada'}"><rect x="${x - 78}" y="${y - 36}" width="156" height="106" fill="transparent"/>${dentro}<circle class="aro" cx="${x}" cy="${y}" r="${aqui ? 45 : 33}" fill="none" stroke="#F6E2B3" stroke-width="2" opacity="0"/><text x="${x}" y="${bajo}" font-size="17" font-weight="600">${l.nombre}</text><text x="${x}" y="${bajo + 17}" font-size="14.500" class="suave">${l.que}</text></g>`;
   }).join('');
-  const [sx, sy] = NODOS[sig], final = sig === 5;
-  return `<section class="zona" aria-label="${zona.nombre}"><svg viewBox="0 0 390 616" preserveAspectRatio="xMidYMax meet" overflow="visible">${m.mapa}<path d="M105 540 Q150 486 270 458 Q200 400 112 376 Q150 320 250 294 Q200 238 110 216 Q150 158 250 134" fill="none" stroke="#F4E7B8" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 13" opacity=".75"/>${nodos}<g pointer-events="none"><svg x="308" y="176" width="86" height="161" viewBox="0 0 160 300" overflow="visible">${garza}</svg><svg x="${final ? 272 : 200}" y="${final ? 78 : 88}" width="104" height="48" viewBox="0 0 166 76" overflow="visible">${m.sabio}</svg>${yo('normal', undefined, `x="${(final ? sx - 30 : sx) - 43}" y="${sy - 90}" width="86" height="86"`)}</g></svg></section>`;
+  return `<section class="zona" aria-label="${zona.nombre}"><svg viewBox="0 0 390 622" preserveAspectRatio="xMidYMax meet" overflow="visible"><g transform="translate(0 -30)">${FONDO[zona.mundo]}</g><linearGradient id="velo${z}" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="235"><stop offset="0" stop-color="${velo}" stop-opacity=".1"/><stop offset=".55" stop-color="${velo}" stop-opacity=".62"/><stop offset="1" stop-color="${velo}"/></linearGradient><rect x="-900" y="-700" width="2200" height="2200" fill="url(#velo${z})"/><path d="M${NODOS[0]} ${NODOS.slice(1).map(([x, y], i) => { const [a, b] = NODOS[i], d = (x - a) * .62; return `C${a + d} ${b} ${x - d} ${y} ${x} ${y}`; }).join(' ')}" fill="none" stroke="url(#d-medalla)" stroke-width="2.500" opacity=".6"/>${nodos}</svg></section>`;
 }
 function mapa(foco) {
   entra('mapa');
   const dias = Motor.racha(P);
-  app.innerHTML = `<header class="fila">${yo('normal', undefined, 'width="56" height="56" style="flex:none" role="img" aria-label="Tu personaje"')}<div class="crece"><h1 id="titulo"></h1><div class="fila gris" style="gap:10px;margin-top:4px"><span id="cual" class="junto"></span><span class="fila" style="gap:4px" aria-hidden="true">${ZONAS.map((_, z) => `<span class="barra" style="width:13px;height:4px"><i style="width:${ZONAS[z].lecciones.filter((l, i) => z + '-' + i in P.hechas).length / 6 * 100}%"></i></span>`).join('')}</span></div></div><div class="fila junto" style="gap:6px;font-size:17px;font-weight:600" aria-label="Racha">${libelula}${dias}</div></header>
+  app.innerHTML = `<header class="fila">${yo('normal', 'width="54" height="54" style="flex:none" role="img" aria-label="Tu personaje"')}<div class="crece"><h1 id="titulo"></h1><div class="fila gris" style="gap:10px;margin-top:4px"><span id="cual" class="junto"></span><span class="fila" style="gap:4px" aria-hidden="true">${ZONAS.map((_, z) => `<span class="barra" style="width:16px;height:3px"><i style="width:${ZONAS[z].lecciones.filter((_, l) => hecha(z, l)).length / 6 * 100}%"></i></span>`).join('')}</span></div></div><div class="fila junto" style="gap:6px;font-size:18px;font-weight:600" role="img" aria-label="Racha: ${dias}">${trazo('M12 3 C13 8 18 9 18 15 A6 6 0 0 1 6 15 C6 12 8 11 9 8 C10 10 11 10 12 3Z', 22, 1.8)}${dias}</div></header>
 <div class="marco"><button class="redondo mueve" id="antes" style="left:10px" aria-label="Mundo anterior">${flecha(-1)}</button><button class="redondo mueve" id="luego" style="right:10px" aria-label="Mundo siguiente">${flecha(1)}</button><div id="zonas" tabindex="-1">${ZONAS.map((_, z) => dibujaZona(z)).join('')}</div></div><div class="panel" id="ficha"></div>${menu()}`;
   enlazaMenu();
   const tira = $('#zonas'), ir = z => tira.scrollTo({ left: z * tira.clientWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
@@ -133,11 +136,11 @@ function mapa(foco) {
   $$('.nodo').forEach(n => { n.onclick = () => { V.l = +n.dataset.l; eligeLeccion(); }; n.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); n.onclick(); } }; });
   V.l = Motor.siguiente(P, V.z);
   eligeLeccion();
-  $$('.zona').forEach((s, z) => { const y = NODOS[Motor.siguiente(P, z)][1] / 616 * s.scrollHeight; s.scrollTop = y - s.clientHeight * .6; });
+  $$('.zona').forEach((s, z) => { const y = NODOS[Motor.siguiente(P, z)][1] / 622 * s.scrollHeight; s.scrollTop = y - s.clientHeight * .6; });
   if (foco) $('#empezar').focus();
 }
 function eligeLeccion() {
-  const { z, l } = V, zona = ZONAS[z], L = zona.lecciones[l], id = z + '-' + l, ok = abierta(z, l), sigue = S?.modo === 'leccion' && S.z === z && S.l === l, novato = !Object.keys(P.hechas).length;
+  const { z, l } = V, zona = ZONAS[z], L = zona.lecciones[l], id = llave(z, l), ok = abierta(z, l), sigue = S?.modo === 'leccion' && S.z === z && S.l === l, novato = !Object.keys(P.hechas).length;
   app.dataset.mundo = zona.mundo;
   $('#titulo').textContent = zona.nombre; $('#cual').textContent = `Mundo ${z + 1} de ${ZONAS.length}`;
   $('#antes').hidden = z === 0; $('#luego').hidden = z === ZONAS.length - 1;
@@ -148,15 +151,15 @@ function eligeLeccion() {
   notaNube();
 }
 
-// ---------- la garza explica ----------
+// ---------- explicación ----------
 function aprende() {
   entra('aprende');
   const { z, l } = V, zona = ZONAS[z], L = zona.lecciones[l], teclas = [...new Set(L.claves.flatMap(c => c.startsWith('nota:') ? [+c.slice(5)] : c.startsWith('mel:') ? [0, 2, 4, 5, 7] : []))];
-  const m = MUNDOS[zona.mundo], ejemplos = [];
+  const ejemplos = [];
   if (!teclas.length) for (const c of L.claves) { const q = Motor.pregunta(c, L.claves, () => 0), t = q.opciones.find(o => o[0] === q.buena)[1]; if (!ejemplos.some(e => e.t === t)) ejemplos.push({ t, q }); }
-  const abc = z === 1 && l === 0 ? `<div class="abc">${[9, 11, 0, 2, 4, 5, 7].map(n => `<span style="background:${nota(n).color}"><b>${nota(n).l}</b>${nota(n).n}</span>`).join('')}</div>` : '';
+  const abc = z === 0 && l === 0 ? `<div class="abc">${[9, 11, 0, 2, 4, 5, 7].map(n => `<span><b>${nota(n).l}</b>${nota(n).n}</span>`).join('')}</div>` : '';
   app.innerHTML = `${cabecera(L.nombre, L.que[0].toUpperCase() + L.que.slice(1))}
-<div class="escena"><svg viewBox="0 0 390 320" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">${m.escena}<svg x="240" y="26" width="138" height="258" viewBox="0 0 160 300" overflow="visible">${garza}</svg></svg><div class="globo">${L.garza}</div></div>
+<div class="escena">${sala(zona.mundo, foco(306, true) + figura(zona.mundo, 'a', 306, 250, 176, { izq: true }))}<p class="globo">${L.texto}</p></div>
 <div class="panel fila"><span class="gris crece" id="sub">${teclas.length ? 'Toca las teclas y escúchalas.' : 'Toca y escucha un ejemplo.'}</span><button class="gordo" id="practicar">Practicar</button></div>${abc}
 ${teclas.length ? piano({ activas: teclas }) : `<div class="opciones" style="grid-template-columns:repeat(${ejemplos.length > 2 ? 3 : 2},1fr)">${ejemplos.map((e, i) => `<button class="opcion" data-i="${i}">${e.t}</button>`).join('')}</div>`}`;
   alTocar((n, t) => { destello(t); suena([{ n: [n] }]); });
@@ -184,53 +187,48 @@ function paraRepasar() {
 }
 const repasa = () => empieza({ modo: 'repaso', claves: paraRepasar() });
 function dosMinutos() { const c = paraRepasar(), claves = c.length ? c : ZONAS[0].lecciones[0].claves; empieza({ modo: 'dos', claves, mazo: Motor.baraja(claves, P.stats, 1) }); }
-function retoDelDia() { const c = 'mel:5', q = Motor.pregunta(c, [c], Motor.semilla('dia' + Motor.dia())); empieza({ modo: 'dia', z: 3, claves: [c], mazo: [{ c, q }] }); }
+function retoDelDia() { const c = 'mel:5', q = Motor.pregunta(c, [c], Motor.semilla('dia' + Motor.dia())); empieza({ modo: 'dia', z: ZONAS.findIndex(z => z.mundo === 'club'), claves: [c], mazo: [{ c, q }] }); }
 function nivel(z, pasadas = 0) { const claves = ZONAS[z].lecciones[5].claves; empieza({ modo: 'nivel', z, claves, mazo: ZONAS[z].lecciones.slice(0, 5).map(l => l.claves[Math.floor(Math.random() * l.claves.length)]), pasadas }); }
 function reto(z, semilla, rival) { const claves = ZONAS[z].lecciones[5].claves, r = Motor.semilla(semilla); empieza({ modo: 'reto', z, claves, mazo: Motor.baraja(claves, {}, 10, r).map(c => ({ c, q: Motor.pregunta(c, claves, r) })), semilla, rival }); }
 
-const ESCONDITE = { charca: 'entre los juncos', teatro: 'tras el telón', cine: 'en la pantalla', club: 'en el altavoz', bosque: 'entre las hojas' };
 const PIDE = {
-  nota: m => [`¿Qué nota canta escondida ${ESCONDITE[m]}?`, 'Primero suena do', 'Luego toca en el piano la nota escondida.'],
-  cmp: () => ['¿Cómo es la segunda nota?', 'Suenan dos notas', 'Compara la segunda con la primera.'],
-  int: () => ['¿Qué distancia hay entre las dos?', 'Suenan dos notas', 'Fíjate en lo largo que es el salto.'],
-  arp: () => ['¿Es mayor o menor?', 'Tres notas y el acorde', 'Primero sueltas y luego a la vez.'],
-  acorde: () => ['¿Es mayor o menor?', 'Suena un acorde', 'Quédate con la sensación.'],
-  mel: () => ['Repite la melodía en el piano', 'Escucha y repite', 'Empieza siempre en do.']
+  nota: ['¿Qué nota suena a oscuras?', 'Primero suena do', 'Luego toca en el piano la que está en sombra.'],
+  int: ['¿Qué distancia hay entre las dos?', 'Suenan dos notas', 'Fíjate en lo largo que es el salto.'],
+  arp: ['¿Es mayor o menor?', 'Tres notas y el acorde', 'Primero sueltas y luego a la vez.'],
+  acorde: ['¿Es mayor o menor?', 'Suena un acorde', 'Quédate con la sensación.'],
+  mel: ['Repite la melodía en el piano', 'Escucha y repite', 'Empieza siempre en do.']
 };
-const PISTA = { nota: 'Sube desde do hasta la nota escondida. Cuenta los pasos.', cmp: 'Va de la primera a la segunda, tecla a tecla.', int: 'Una melodía que empieza con este salto.', arp: 'Más despacio, nota a nota.', acorde: 'El acorde, nota a nota.', mel: 'La melodía, más despacio.' };
+const PISTA = { nota: 'Sube desde do hasta la nota en sombra. Cuenta los pasos.', int: 'Una melodía que empieza con este salto.', arp: 'Más despacio, nota a nota.', acorde: 'El acorde, nota a nota.', mel: 'La melodía, más despacio.' };
 function veredicto(q, r) {
   const [a, b] = q.notas, bien = r === q.buena, de = `De ${nota(a).n} a ${nota(b).n}.`;
   if (q.tipo === 'nota') return bien ? [`Eso es: ${nota(b).n}, la ${nota(b).l}`, b === 0 ? 'La misma que la de referencia.' : `${b === 1 ? '1 medio paso' : b + ' medios pasos'} por encima de do.`] : [`Era ${nota(b).n}, la ${nota(b).l}`, `Tocaste ${nota(r).n}, que es más ${r > b ? 'aguda' : 'grave'}. Compáralas.`];
-  if (q.tipo === 'cmp') { const t = { sube: 'más aguda', baja: 'más grave', igual: 'la misma' }[q.buena]; return [(bien ? 'Eso es, ' : 'Era ') + t, b === a ? `Las dos eran ${nota(a).n}.` : de]; }
   if (q.tipo === 'int') return [(bien ? 'Eso es, una ' : 'Era una ') + INTERVALOS[q.buena].toLowerCase(), bien ? de : `Dijiste ${INTERVALOS[r].toLowerCase()}. ${de}`];
   if (q.tipo === 'mel') return [bien ? 'Melodía perfecta' : `Fallaste en la nota ${S.toques.length}`, q.notas.map(n => nota(n).n).join(', ')];
   return [(bien ? 'Eso es, ' : 'Era ') + q.buena, q.buena === 'mayor' ? 'La nota de en medio está más alta: suena más luminoso.' : 'La nota de en medio está más baja: suena más oscuro.'];
 }
 function escena(q, visto) {
-  const mundo = app.dataset.mundo, m = MUNDOS[mundo], [a, b] = q.notas;
-  if (q.tipo === 'arp' || q.tipo === 'acorde') return m.escena + (mundo === 'charca' ? [66, 195, 324].map(x => m.piso(x, 252, 60, 22, m.pisos[0])).join('') : m.suelo) + q.notas.map((n, i) => animal(mundo, 'abc'[i], 62 + i * 130, 256, 122, visto ? pinta(n) : i % 2 ? TU : GRIS, false, i) + (visto ? letrero(66 + i * 129, 276, nota(n).n) : '')).join('');
+  const mundo = app.dataset.mundo, [a, b] = q.notas;
+  if (q.tipo === 'arp' || q.tipo === 'acorde') return [66, 195, 324].map((x, i) => foco(x, true, 58) + figura(mundo, 'abc'[i], x, 250, 136, { i }) + (visto ? letrero(x, 278, nota(q.notas[i]).n) : '')).join('');
   const [la, lb] = q.tipo === 'nota' ? [nombre(0), nombre(b)] : q.tipo === 'mel' ? ['tú', q.notas.map(n => nota(n).n).join(' ')] : visto ? [nota(a).n, nota(b).n] : ['1ª', '2ª'];
-  const alto = Math.max(.72, Math.min(1.15, .95 - (b - a) * .025)); // cuanto más aguda, más pequeña
-  return m.escena + m.suelo + animal(mundo, 'a', 95, 250, 182, q.tipo === 'mel' ? TU : q.tipo === 'nota' || visto ? pinta(a) : GRIS)
-    + `<svg x="206" y="30" width="180" height="230" viewBox="0 0 180 230" overflow="visible"><g ${visto ? '' : 'id="b"'} class="susurra">${m.escondite.replace('OJOS', visto ? '' : OJOS)}</g></svg>`
-    + (visto ? `<g class="asoma">${animal(mundo, 'b', 296, 250, 160 * (q.tipo === 'mel' ? .9 : alto), q.tipo === 'mel' ? pinta(4) : pinta(b), true, 2)}</g>` : '') + letrero(102, 280, la) + letrero(q.tipo === 'mel' && visto ? 280 : 296, 280, visto || q.tipo === 'cmp' || q.tipo === 'int' ? lb : '?');
+  return foco(100, true) + foco(292, visto) + figura(mundo, 'a', 98, 250, 176) + figura(mundo, 'b', 294, 250, 176, { luz: visto, izq: true, i: 2 })
+    + letrero(100, 278, la) + letrero(q.tipo === 'mel' && visto ? 282 : 292, 278, visto || q.tipo === 'int' ? lb : '?');
 }
 function leccion(toca) {
   entra('leccion');
   const { q, resp, modo } = S, visto = resp !== null, bien = visto && resp === q.buena, reloj = modo === 'dos', cuenta = () => { const s = Math.max(0, Math.ceil((S.hasta - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   app.dataset.mundo = ZONAS[S.z].mundo;
-  const [h, t, s] = visto ? [PIDE[q.tipo](app.dataset.mundo)[0], ...veredicto(q, resp)] : PIDE[q.tipo](app.dataset.mundo);
+  const [h, t, s] = visto ? [PIDE[q.tipo][0], ...veredicto(q, resp)] : PIDE[q.tipo];
   const marcas = !visto ? {} : q.tipo === 'nota' ? { [resp]: 'mal', [q.buena]: 'bien' } : q.tipo === 'mel' && !bien ? { [S.toques.at(-1)]: 'mal', [q.notas[S.toques.length - 1]]: 'bien' } : {};
   const avance = reloj ? (S.hasta - Date.now()) / 1200 : REPITE.includes(modo) ? S.hechas / S.total * 100 : S.i / S.total * 100;
   app.innerHTML = `<header><div class="fila"><button class="redondo" id="salir" aria-label="Salir" style="margin-left:-13px">${ASPA}</button><div class="barra crece" role="progressbar" aria-label="Progreso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(avance)}"><i id="avance" style="width:${avance}%"></i></div><span class="gris" id="cuenta" style="font-size:16px">${reloj ? cuenta() : S.mazo[S.i].otra ? 'Otra vez' : modo === 'dia' ? 'Reto del día' : `${S.i + 1} de ${S.total}`}</span></div><h1 style="margin-top:4px">${h}</h1></header>
-<div class="escena"><svg viewBox="0 0 390 326" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${escena(q, visto)}${visto ? `<g class="asoma2">${yo(bien ? 'feliz' : 'duda', bien ? '#4F8F5A' : '#8A4B45', 'x="140" y="-2" width="112" height="112"')}</g>` : ''}</svg>${visto || modo === 'nivel' ? '' : '<button class="linea pista" id="pista">Pista</button>'}</div>
+<div class="escena">${sala(app.dataset.mundo, escena(q, visto) + (visto ? `<g class="asoma">${yo(bien ? 'feliz' : 'duda', 'x="143" y="2" width="104" height="104"')}</g>` : ''))}${visto || modo === 'nivel' ? '' : '<button class="linea pista" id="pista">Pista</button>'}</div>
 <div class="panel fila"><div class="crece" role="status"><div id="msg" style="font-size:19px;font-weight:700;line-height:1.15">${t}</div><div class="gris" id="sub" style="margin-top:4px">${s}</div></div>${visto ? `<button class="redondo" id="oir" aria-label="Volver a escuchar">${OTRA}</button><button class="gordo" id="sigue">Seguir</button>` : `<button class="gordo" id="oir">${PLAY}Escuchar</button>`}</div>
-${q.teclas ? piano({ activas: q.teclas, colores: modo === 'leccion' && S.l < 5, marcas }) : `<div class="opciones" style="grid-template-columns:repeat(${q.opciones.length > 4 || q.opciones.length === 3 ? 3 : 2},1fr)">${q.opciones.map(([id, n]) => `<button class="opcion ${visto && id === q.buena ? 'bien' : visto && id === resp ? 'mal' : ''}" data-r="${id}" ${visto ? 'disabled' : ''}>${n}</button>`).join('')}</div>`}`;
+${q.teclas ? piano({ activas: q.teclas, marcas }) : `<div class="opciones" style="grid-template-columns:repeat(${q.opciones.length > 4 || q.opciones.length === 3 ? 3 : 2},1fr)">${q.opciones.map(([id, n]) => `<button class="opcion ${visto && id === q.buena ? 'bien' : visto && id === resp ? 'mal' : ''}" data-r="${id}" ${visto ? 'disabled' : ''}>${n}</button>`).join('')}</div>`}`;
   if (reloj) { const id = setInterval(() => { $('#cuenta').textContent = cuenta(); $('#avance').style.width = Math.max(0, (S.hasta - Date.now()) / 1200) + '%'; }, 250); sal = () => clearInterval(id); }
   $('#salir').onclick = () => { suelta(); sube(); if (modo === 'leccion') mapa(true); else { S = null; practicar(); } };
   $('#oir').onclick = () => suena(q.suena, ritmo(q));
   if (visto) { $('#sigue').onclick = avanza; $('#sigue').focus({ preventScroll: true }); alTocar((n, t) => { destello(t); suena([{ n: [n] }]); }); return; }
-  if ($('#pista')) $('#pista').onclick = () => { S.pista = true; avisa(PISTA[q.tipo]); suena(Motor.pista(q), q.tipo === 'mel' ? 1.1 : q.tipo === 'nota' || q.tipo === 'cmp' ? .5 : .6); };
+  if ($('#pista')) $('#pista').onclick = () => { S.pista = true; avisa(PISTA[q.tipo]); suena(Motor.pista(q), q.tipo === 'mel' ? 1.1 : q.tipo === 'nota' ? .5 : .6); };
   $$('.opcion').forEach(b => b.onclick = () => responde(b.dataset.r));
   alTocar(q.tipo === 'nota' ? responde : (n, t) => {
     S.toques.push(n); destello(t);
@@ -260,10 +258,10 @@ function avanza() {
   const { modo, z, l, aciertos, falladas, semilla, rival } = S, premio = modo === 'leccion' && l === 5 && !ganado(z) ? z : -1;
   let { pasadas } = S;
   if (modo === 'nivel' && aciertos === 5) {
-    pasadas++; P = { ...P, hechas: { ...Object.fromEntries([0, 1, 2, 3, 4].map(i => [z + '-' + i, 0])), ...P.hechas } }; guardaAqui();
+    pasadas++; P = { ...P, hechas: { ...Object.fromEntries([0, 1, 2, 3, 4].map(l => [llave(z, l), 0])), ...P.hechas } }; guardaAqui();
     if (z < ZONAS.length - 1) return nivel(z + 1, pasadas);
   }
-  P = Motor.termina(P, modo === 'leccion' ? z + '-' + l : '', aciertos);
+  P = Motor.termina(P, modo === 'leccion' ? llave(z, l) : '', aciertos);
   if (modo === 'dia') P.reto = Motor.dia();
   if (premio >= 0) P.ajustes = { ...P.ajustes, puesto: premio, t: Date.now() };
   guardaAqui(); sube();
@@ -271,7 +269,7 @@ function avanza() {
 }
 
 // ---------- final ----------
-const enPalabras = c => { const [t, d] = c.split(':'), x = Math.abs(+d); return t === 'nota' ? nota(+d).n : t === 'int' ? 'la ' + INTERVALOS[d].toLowerCase() : t === 'mel' ? `melodías de ${d}` : t === 'cmp' ? (x === 0 ? 'notas iguales' : x < 3 ? 'notas vecinas' : x < 5 ? 'saltos cortos' : 'saltos largos') : 'acorde ' + d; };
+const enPalabras = c => { const [t, d] = c.split(':'); return t === 'nota' ? nota(+d).n : t === 'int' ? 'la ' + INTERVALOS[d].toLowerCase() : t === 'mel' ? `melodías de ${d}` : 'acorde ' + d; };
 const lista = cs => [...new Set(cs.map(enPalabras))].join(', ');
 function fin() {
   entra('fin'); suelta();
@@ -279,8 +277,8 @@ function fin() {
   app.dataset.mundo = ZONAS[z].mundo;
   const titulo = premio >= 0 ? `¡Premio! ${PREMIOS[premio][0]}` : modo === 'leccion' ? (l === 5 ? 'Mundo superado' : 'Lección terminada') : modo === 'dia' ? 'Reto del día superado' : modo === 'nivel' ? (pasadas ? `Te saltas ${pasadas === 1 ? 'un mundo' : pasadas + ' mundos'}` : 'Empiezas desde el principio') : modo === 'reto' ? (rival === undefined ? 'Reto listo para enviar' : aciertos > rival ? '¡Has ganado!' : aciertos === rival ? 'Empate' : 'Esta vez gana tu amigo') : modo === 'dos' ? 'Se acabó el tiempo' : 'Repaso terminado';
   const nota1 = premio >= 0 ? 'Ya lo llevas puesto. Puedes cambiarlo en tu perfil.' : modo === 'nivel' ? (pasadas ? 'Sus lecciones quedan abiertas. El repaso final sigue ahí: es el que da el premio.' : 'Es lo mejor para coger buena base. Vas a ir rápido.') : falladas.length ? `Te ha costado: ${lista(falladas)}. Te saldrá más veces.` : '';
-  const cifra = modo === 'dia' ? `<b>${intentos}</b><span class="gris">${intentos === 1 ? 'intento' : 'intentos'}</span>` : modo === 'nivel' ? `<b>${pasadas} de 5</b><span class="gris">mundos</span>` : `<b>${aciertos} de ${total}</b><span class="gris">${modo === 'dos' ? 'aciertos' : 'a la primera'}</span>`;
-  app.innerHTML = `<div class="fin">${yo('feliz', '#4F8F5A', 'class="retrato" role="img" aria-label="Tu personaje con el pulgar arriba"')}<h1>${titulo}</h1><div class="cifras"><div>${cifra}</div>${rival === undefined ? `<div><b>${dias}</b><span class="gris">${dias === 1 ? 'día' : 'días'} de racha</span></div>` : `<div><b>${rival} de 10</b><span class="gris">tu amigo</span></div>`}</div>${nota1 ? `<p class="gris" style="margin:0;max-width:310px;font-size:16px">${nota1}</p>` : ''}<div class="gris" id="sub" role="status"></div></div><div class="panel" style="margin-top:0;display:grid;gap:10px">${modo === 'reto' && EN_WEB ? '<button class="gordo" id="enviar">Enviar reto</button>' : ''}<button class="${modo === 'reto' && EN_WEB ? 'linea' : 'gordo'}" id="ya">Seguir</button></div>`;
+  const cifra = modo === 'dia' ? `<b>${intentos}</b><span class="gris">${intentos === 1 ? 'intento' : 'intentos'}</span>` : modo === 'nivel' ? `<b>${pasadas} de ${ZONAS.length}</b><span class="gris">mundos</span>` : `<b>${aciertos} de ${total}</b><span class="gris">${modo === 'dos' ? 'aciertos' : 'a la primera'}</span>`;
+  app.innerHTML = `<div class="fin">${yo('feliz', 'class="retrato" role="img" aria-label="Tu personaje con el pulgar arriba"')}<h1>${titulo}</h1><div class="cifras"><div>${cifra}</div>${rival === undefined ? `<div><b>${dias}</b><span class="gris">${dias === 1 ? 'día' : 'días'} de racha</span></div>` : `<div><b>${rival} de 10</b><span class="gris">tu amigo</span></div>`}</div>${nota1 ? `<p class="gris" style="margin:0;max-width:310px;font-size:16px">${nota1}</p>` : ''}<div class="gris" id="sub" role="status"></div></div><div class="panel" style="margin-top:0;display:grid;gap:10px">${modo === 'reto' && EN_WEB ? '<button class="gordo" id="enviar">Enviar reto</button>' : ''}<button class="${modo === 'reto' && EN_WEB ? 'linea' : 'gordo'}" id="ya">Seguir</button></div>`;
   $('#ya').onclick = () => { if (modo === 'leccion' && l === 5 && z < ZONAS.length - 1 && V.z === z) V.z++; if (modo === 'nivel') V.z = Math.min(pasadas, ZONAS.length - 1); if (modo === 'leccion' || modo === 'nivel') mapa(true); else practicar(); };
   if ($('#enviar')) $('#enviar').onclick = async () => {
     const url = `${location.origin}${location.pathname}#reto-${z}-${semilla}-${aciertos}`, text = `He acertado ${aciertos} de 10 en Oído Fino. ¿Me superas?`;
@@ -319,22 +317,23 @@ function canciones() {
 function escuchar() {
   entra('escuchar');
   let z = V.z, vivo = 0, cerrojo;
-  const voz = speechSynthesis, dice = q => q.tipo === 'nota' ? nota(q.buena).n.replace('#', ' sostenido') : q.tipo === 'int' ? INTERVALOS[q.buena] : q.tipo === 'cmp' ? q.opciones.find(o => o[0] === q.buena)[1] : q.buena;
+  const voz = speechSynthesis, dice = q => q.tipo === 'nota' ? nota(q.buena).n.replace('#', ' sostenido') : q.tipo === 'int' ? INTERVALOS[q.buena] : q.buena;
   const di = t => new Promise(ok => { const u = new SpeechSynthesisUtterance(t); u.lang = 'es-ES'; u.voice = voz.getVoices().find(v => v.lang.startsWith('es')) || null; u.onend = u.onerror = ok; setTimeout(ok, 4000); voz.speak(u); });
   const para = () => { vivo++; suelta(); voz.cancel(); cerrojo?.release().catch(() => {}); cerrojo = null; };
+  const enciende = on => { $('#b').classList.toggle('luz', on); $$('.foco')[1].classList.toggle('on', on); };
   async function anda() {
     const mio = ++vivo, sigo = () => mio === vivo, claves = ZONAS[z].lecciones[5].claves.filter(c => !c.startsWith('mel'));
     navigator.wakeLock?.request('screen').then(c => sigo() ? cerrojo = c : c.release(), () => {});
     while (sigo()) {
       const q = Motor.pregunta(Motor.baraja(claves, P.stats, 1)[0], claves);
-      $('#msg').textContent = 'Escucha'; $('#sub').textContent = PIDE[q.tipo](ZONAS[z].mundo)[0].replace(/ escondida.*/, '?');
+      $('#msg').textContent = 'Escucha'; $('#sub').textContent = PIDE[q.tipo][0]; enciende(false);
       suena(q.suena, ritmo(q)); await espera(q.suena.length * ritmo(q) * 1000 + 3200); if (!sigo()) return;
-      const t = dice(q); $('#msg').textContent = t[0].toUpperCase() + t.slice(1); $('#sub').textContent = 'Era esa'; await di(t); await espera(1300);
+      const t = dice(q); $('#msg').textContent = t[0].toUpperCase() + t.slice(1); $('#sub').textContent = 'Era esa'; enciende(true); await di(t); await espera(1300);
     }
   }
   const pinto = () => {
-    app.dataset.mundo = ZONAS[z].mundo; const m = MUNDOS[ZONAS[z].mundo];
-    app.innerHTML = `${cabecera('Solo escuchar')}<div class="escena"><svg viewBox="0 0 390 320" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${m.escena}${m.suelo}${animal(ZONAS[z].mundo, 'a', 95, 250, 170, pinta(0))}<g>${animal(ZONAS[z].mundo, 'b', 296, 250, 150, pinta(7), true, 2)}</g></svg></div><div class="panel"><div role="status" style="text-align:center;min-height:62px"><div id="msg" style="font-size:26px;font-weight:700;line-height:1.15">Sin tocar la pantalla</div><div class="gris" id="sub" style="margin-top:4px">Suena, tienes tres segundos y una voz lo dice.</div></div><button class="gordo ancho" id="marcha" style="margin-top:12px">Empezar</button><div class="chips" style="margin-top:14px" role="group" aria-label="Qué quieres escuchar">${ZONAS.map((x, i) => `<button data-z="${i}" aria-pressed="${i === z}">${x.que[0].toUpperCase() + x.que.slice(1).replace(' y melodías', '')}</button>`).join('')}</div></div>`;
+    const { mundo } = ZONAS[z]; app.dataset.mundo = mundo;
+    app.innerHTML = `${cabecera('Solo escuchar')}<div class="escena">${sala(mundo, foco(100, true) + foco(292, false) + figura(mundo, 'a', 98, 250, 176) + figura(mundo, 'b', 294, 250, 176, { luz: false, izq: true, i: 2 }))}</div><div class="panel"><div role="status" style="text-align:center;min-height:62px"><div id="msg" style="font-size:26px;font-weight:700;line-height:1.15">Sin tocar la pantalla</div><div class="gris" id="sub" style="margin-top:4px">Suena, tienes tres segundos y una voz lo dice.</div></div><button class="gordo ancho" id="marcha" style="margin-top:12px">Empezar</button><div class="chips" style="margin-top:14px" role="group" aria-label="Qué quieres escuchar">${ZONAS.map((x, i) => `<button data-z="${i}" aria-pressed="${i === z}">${x.que[0].toUpperCase() + x.que.slice(1).replace(' y melodías', '')}</button>`).join('')}</div></div>`;
     let on = false;
     $('#marcha').onclick = e => { on = !on; e.target.textContent = on ? 'Parar' : 'Empezar'; if (on) anda(); else { para(); $('#msg').textContent = 'En pausa'; } };
     $$('[data-z]').forEach(b => b.onclick = () => { para(); z = +b.dataset.z; pinto(); });
@@ -345,10 +344,9 @@ function escuchar() {
 
 function canta() {
   entra('canta');
-  const sabidas = [...new Set(ZONAS[1].lecciones.flatMap((l, i) => '1-' + i in P.hechas ? l.claves : []))].map(c => +c.slice(5)), notas = Motor.baraja((sabidas.length > 2 ? sabidas : [0, 4, 7]).map(String), {}, 5).map(Number);
+  const sabidas = [...new Set(ZONAS[0].lecciones.flatMap((x, l) => hecha(0, l) ? x.claves : []))].map(c => +c.slice(5)), notas = Motor.baraja((sabidas.length > 2 ? sabidas : [0, 4, 7]).map(String), {}, 5).map(Number);
   let i = 0, flujo, oreja, reloj, sordo = 0, dentro = 0;
-  const m = MUNDOS[app.dataset.mundo];
-  app.innerHTML = `${cabecera('Canta la nota')}<div class="escena"><svg viewBox="0 0 390 320" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${m.escena}<rect x="40" y="128" width="310" height="44" rx="22" fill="#F4E7B8" opacity=".25"/><path d="M40 150 H350" stroke="#F4E7B8" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/><g id="bola" style="transition:transform .12s" transform="translate(0 0)" opacity=".35"><circle cx="195" cy="150" r="20" fill="#F4E7B8" stroke="#0D2A31" stroke-width="4"/></g></svg></div><div class="panel"><div role="status" style="text-align:center;min-height:66px"><div id="msg" style="font-size:26px;font-weight:700;line-height:1.15">Canta con la app</div><div class="gris" id="sub" style="margin-top:4px">Suena un do y tú cantas la nota que te pida, en la octava que te salga cómoda. El sonido no sale de tu móvil.</div></div><button class="gordo ancho" id="marcha" style="margin-top:12px">Encender el micro</button><button class="linea ancho" id="ayuda" style="margin-top:10px" hidden>Oír la nota</button></div>`;
+  app.innerHTML = `${cabecera('Canta la nota')}<div class="escena">${sala(app.dataset.mundo, '<rect x="-900" y="-700" width="2200" height="2200" fill="var(--fondo)" opacity=".62"/><rect x="40" y="128" width="310" height="44" rx="22" fill="#F6E2B3" opacity=".14" stroke="#C79F5F"/><path d="M52 150 H338" stroke="#F6E2B3" stroke-width="1.500" opacity=".7"/><g id="bola" style="transition:transform .12s" opacity=".35"><circle cx="195" cy="150" r="54" fill="url(#d-halo)"/><circle cx="195" cy="150" r="17" fill="url(#d-medalla)"/></g>')}</div><div class="panel"><div role="status" style="text-align:center;min-height:66px"><div id="msg" style="font-size:26px;font-weight:700;line-height:1.15">Canta con la app</div><div class="gris" id="sub" style="margin-top:4px">Suena un do y tú cantas la nota que te pida, en la octava que te salga cómoda. El sonido no sale de tu móvil.</div></div><button class="gordo ancho" id="marcha" style="margin-top:12px">Encender el micro</button><button class="linea ancho" id="ayuda" style="margin-top:10px" hidden>Oír la nota</button></div>`;
   const toca = (...ns) => { suena(ns.map(n => ({ n: [n] })), .9); sordo = Date.now() + ns.length * 900 + 500; };
   const apaga = () => { clearInterval(reloj); flujo?.getTracks().forEach(t => t.stop()); flujo = null; };
   const pide = () => { dentro = 0; $('#msg').textContent = `Canta ${nombre(notas[i])}`; avisa(`${i + 1} de ${notas.length}. Acabas de oír do.`); $('#ayuda').hidden = false; toca(0); };
@@ -384,20 +382,19 @@ function canta() {
 let toma = []; try { toma = JSON.parse(localStorage.getItem('estanque:toma')) || []; } catch {}
 function libre() {
   entra('libre'); let base = 0, t0 = 0;
-  const mundo = app.dataset.mundo, m = MUNDOS[mundo];
-  app.innerHTML = `${cabecera('Piano libre')}<div class="escena"><svg viewBox="0 0 390 320" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${m.escena}${mundo === 'charca' ? m.piso(195, 252, 104, 34, m.pisos[0]) : m.suelo}<g id="quien"></g></svg></div><div class="panel"><div class="fila"><button class="redondo linea" style="padding:0;flex:none" id="baja" aria-label="Octava más grave">${flecha(-1)}</button><div class="crece" role="status" style="text-align:center"><div id="msg" style="font-size:22px;font-weight:700;line-height:1.15">Toca lo que quieras</div><div class="gris" id="sub" style="margin-top:3px"></div></div><button class="redondo linea" style="padding:0;flex:none" id="alza" aria-label="Octava más aguda">${flecha(1)}</button></div><div class="fila" style="margin-top:12px"><button class="linea" id="graba">Grabar</button><button class="linea" id="oye">Oír lo grabado</button></div></div><div id="teclado"></div>`;
-  const pon = n => { $('#quien').innerHTML = animal(mundo, 'a', 190, 254, 176 - n * 2.6, n === null ? TU : pinta(n)); };
+  const { mundo } = app.dataset;
+  app.innerHTML = `${cabecera('Piano libre')}<div class="escena">${sala(mundo, foco(195, true, 90) + figura(mundo, 'a', 195, 250, 190))}</div><div class="panel"><div class="fila"><button class="redondo linea" style="padding:0;flex:none" id="baja" aria-label="Octava más grave">${flecha(-1)}</button><div class="crece" role="status" style="text-align:center"><div id="msg" style="font-size:22px;font-weight:700;line-height:1.15">Toca lo que quieras</div><div class="gris" id="sub" style="margin-top:3px"></div></div><button class="redondo linea" style="padding:0;flex:none" id="alza" aria-label="Octava más aguda">${flecha(1)}</button></div><div class="fila" style="margin-top:12px"><button class="linea" id="graba">Grabar</button><button class="linea" id="oye">Oír lo grabado</button></div></div><div id="teclado"></div>`;
   const pinto = () => {
     $('#teclado').innerHTML = piano({ base }); $('#sub').textContent = ['Octava grave', 'Octava central', 'Octava aguda'][base / 12 + 1];
     $('#baja').disabled = base < 0; $('#alza').disabled = base > 0; $('#oye').disabled = !toma.length;
-    alTocar((n, t) => { destello(t); pon(n); const k = nota(n); $('#msg').textContent = k.n2 ? `${k.n} o ${k.n2} (${k.l}, ${k.l2})` : nombre(n); pulsa(n); mueve('a'); if (t0 && toma.length < 500) toma.push({ n: [n], t: (Date.now() - t0) / 1000 }); });
+    alTocar((n, t) => { destello(t); const k = nota(n); $('#msg').textContent = k.n2 ? `${k.n} o ${k.n2} (${k.l}, ${k.l2})` : nombre(n); pulsa(n); mueve('a'); if (t0 && toma.length < 500) toma.push({ n: [n], t: (Date.now() - t0) / 1000 }); });
   };
   $('#baja').onclick = () => { base -= 12; pinto(); }; $('#alza').onclick = () => { base += 12; pinto(); };
   const acaba = () => { if (!t0) return; t0 = 0; if (toma[0]) { const d = toma[0].t; toma.forEach(x => x.t -= d); } try { localStorage.setItem('estanque:toma', JSON.stringify(toma)); } catch {} };
   $('#graba').onclick = e => { if (t0) { acaba(); e.target.textContent = 'Grabar'; $('#oye').disabled = !toma.length; } else { suelta(); toma = []; t0 = Date.now(); e.target.textContent = 'Parar'; $('#oye').disabled = true; } };
   $('#oye').onclick = () => suena(toma);
   $('#salir').onclick = () => { suelta(); practicar(); };
-  sal = acaba; pon(null); pinto();
+  sal = acaba; pinto();
 }
 
 // ---------- mi oído ----------
@@ -406,14 +403,12 @@ function miOido() {
   const suma = f => { const t = [0, 0]; for (const [c, s] of Object.entries(P.stats)) if (f(c)) { t[0] += s.n; t[1] += Motor.buenas(s); } return t; };
   const pct = ([n, b]) => n ? Math.round(b / n * 100) : null, linea = (t, f) => { const p = pct(suma(f)); return p === null ? '' : `<div class="medida"><span>${t}</span><span class="barra"><i style="width:${p}%"></i></span><b>${p}%</b></div>`; };
   const bloque = (t, filas) => filas.join('') ? `<h2>${t}</h2>${filas.join('')}` : '';
-  const tecla = (n, negra, estilo) => { const p = pct(suma(c => c === 'nota:' + n)), k = nota(n); return `<div class="${negra ? 'mn' : 'mb'}" style="${estilo}" role="img" aria-label="${k.n}: ${p === null ? 'sin practicar' : p + ' por ciento'}"><i style="height:${p ?? 0}%;background:${k.color}"></i><span>${p === null ? '' : p + (negra ? '' : '%')}${negra ? '' : `<b>${k.n}</b>`}</span></div>`; };
+  const tecla = (n, negra, estilo) => { const p = pct(suma(c => c === 'nota:' + n)), k = nota(n); return `<div class="${negra ? 'mn' : 'mb'}" style="${estilo}" role="img" aria-label="${k.n}: ${p === null ? 'sin practicar' : p + ' por ciento'}"><i style="height:${p ?? 0}%"></i><span>${p === null ? '' : p + (negra ? '' : '%')}${negra ? '' : `<b>${k.n}</b>`}</span></div>`; };
   const semana = [...Array(7)].map((_, i) => { const h = new Date(), d = new Date(h.getFullYear(), h.getMonth(), h.getDate() - 6 + i); return { l: 'DLMXJVS'[d.getDay()], v: P.dias[Motor.dia(d)] || [0, 0] }; }), max = Math.max(1, ...semana.map(d => d.v[0])), flojas = Motor.flojas(P.stats);
-  const lejos = (a, b) => c => { const x = Math.abs(+c.slice(4)); return c.startsWith('cmp:') && x >= a && x <= b; };
-  pagina('Mi oído', !Object.keys(P.stats).length ? `<div class="vacio">${yo('normal', undefined, 'width="150" height="150" aria-hidden="true"')}<p>Aquí verás qué notas dominas y cuáles se te resisten. Haz tu primera lección y vuelve.</p><button class="gordo" data-ir="mapa">Ir al camino</button></div>`
+  pagina('Mi oído', !Object.keys(P.stats).length ? `<div class="vacio">${yo('normal', 'width="150" height="150" aria-hidden="true"')}<p>Aquí verás qué notas dominas y cuáles se te resisten. Haz tu primera lección y vuelve.</p><button class="gordo" data-ir="mapa">Ir al camino</button></div>`
     : `${flojas.length ? `<div class="aviso"><div class="crece"><b>Se te resisten</b><span class="gris">${lista(flojas)}</span></div><button class="gordo" id="ya">Practicar</button></div>` : ''}
 <h2>Notas</h2><div class="mapa">${[0, 2, 4, 5, 7, 9, 11].map(n => tecla(n, false, '')).join('')}${NEGRAS.map(([n, i]) => tecla(n, true, `left:${(i * 100 / 7 - 5.2).toFixed(2)}%`)).join('')}</div>
 <h2>Esta semana</h2><div class="semana">${semana.map(d => `<div><span>${d.v[0] || ''}</span><i style="height:${d.v[0] / max * 90}px"></i><b>${d.l}</b></div>`).join('')}</div><p class="gris" style="margin:8px 0 0">Preguntas contestadas cada día</p>
-${bloque('Agudas y graves', [linea('Saltos largos', lejos(5, 12)), linea('Saltos cortos', lejos(3, 4)), linea('Notas vecinas', lejos(1, 2)), linea('La misma nota', lejos(0, 0))])}
 ${bloque('Intervalos', Object.entries(INTERVALOS).map(([i, t]) => linea(t, c => c === 'int:' + i)))}
 ${bloque('Acordes y melodías', [linea('Mayor', c => /^(arp|acorde):mayor/.test(c)), linea('Menor', c => /^(arp|acorde):menor/.test(c)), linea('Melodías', c => c.startsWith('mel:'))])}`);
   if ($('#ya')) $('#ya').onclick = repasa;
@@ -426,9 +421,9 @@ addEventListener('appinstalled', () => { instala = null; if (V.p === 'perfil') p
 function perfil(aviso = '') {
   entra('perfil');
   const hechas = Object.keys(P.hechas).length, total = Object.values(P.stats).reduce((s, x) => s + x.n, 0), dias = Motor.racha(P);
-  pagina('Perfil', `<div class="yo">${yo('normal', undefined, 'width="150" height="150" role="img" aria-label="Tu personaje"')}<div class="cifras chicas"><div><b>${dias}</b><span class="gris">${dias === 1 ? 'día' : 'días'} de racha</span></div><div><b>${hechas}<small> de 30</small></b><span class="gris">lecciones</span></div><div><b>${total}</b><span class="gris">respuestas</span></div></div></div>
+  pagina('Perfil', `<div class="yo">${yo('normal', 'width="150" height="150" role="img" aria-label="Tu personaje"')}<div class="cifras chicas"><div><b>${dias}</b><span class="gris">${dias === 1 ? 'día' : 'días'} de racha</span></div><div><b>${hechas}<small> de ${LECCIONES}</small></b><span class="gris">lecciones</span></div><div><b>${total}</b><span class="gris">respuestas</span></div></div></div>
 ${instala ? '<button class="gordo ancho" id="instala" style="margin-top:16px">Instalar en este móvil</button>' : ''}
-<h2>Premios</h2><div class="premios">${PREMIOS.map(([t], i) => `<button data-i="${i}" ${ganado(i) ? `aria-pressed="${P.ajustes.puesto === i}"` : 'disabled'}>${tu('normal', i, ganado(i) ? '#3A7C7C' : 'var(--raya)', 'width="76" height="76" aria-hidden="true"')}<b>${t}</b><span class="gris">${ganado(i) ? (P.ajustes.puesto === i ? 'Puesto' : 'Tocar para ponértelo') : ZONAS[i].nombre}</span></button>`).join('')}</div>
+<h2>Premios</h2><div class="premios">${PREMIOS.map(([t], i) => `<button data-i="${i}" ${ganado(i) ? `aria-pressed="${P.ajustes.puesto === i}"` : 'disabled'}>${tu('normal', i, 'width="76" height="76" aria-hidden="true"')}<b>${t}</b><span class="gris">${ganado(i) ? (P.ajustes.puesto === i ? 'Puesto' : 'Tocar para ponértelo') : ZONAS[i].nombre}</span></button>`).join('')}</div>
 <h2>Sonido</h2><div class="chips" role="group" aria-label="Sonido">${SONIDOS.map(([id, t]) => `<button data-s="${id}" aria-pressed="${P.ajustes.sonido === id}">${t}</button>`).join('')}</div>
 ${EN_CLAUDE ? '' : `<h2>Copia de seguridad</h2><p class="gris" style="margin:0 0 12px">Tu progreso vive solo en este móvil. Guarda una copia por si lo cambias o borras los datos.</p><div class="fila"><button class="linea" id="copia">Guardar copia</button><button class="linea" id="trae">Recuperar copia</button></div><input type="file" id="archivo" accept=".json,application/json" hidden aria-label="Archivo de copia">`}<p class="gris" id="sub" role="status" style="margin:12px 0 0">${aviso}</p>`);
   $$('.premios [data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i, y = $('.pagina').scrollTop; cambia({ puesto: P.ajustes.puesto === i ? -1 : i }); perfil(); $('.pagina').scrollTop = y; });
@@ -449,10 +444,10 @@ document.addEventListener('keydown', e => { if (V.p === 'mapa' && (e.key === 'Ar
 document.addEventListener('visibilitychange', () => { if (document.hidden && (V.p === 'canta' || V.p === 'escuchar')) { suelta(); practicar(); } }); // nada de micro ni bucles en segundo plano
 addEventListener('resize', () => { if (V.p === 'mapa') { const t = $('#zonas'); t.scrollLeft = V.z * t.clientWidth; } });
 function retado() { // enlace #reto-mundo-semilla-aciertos
-  const m = /^#reto-([0-4])-([a-z0-9]{1,8})-(10|\d)$/.exec(location.hash); if (!m) return false;
+  const m = /^#reto-([0-3])-([a-z0-9]{1,8})-(10|\d)$/.exec(location.hash); if (!m) return false;
   history.replaceState(null, '', location.pathname);
   entra('retado'); V.z = +m[1]; app.dataset.mundo = ZONAS[V.z].mundo;
-  app.innerHTML = `<div class="fin">${yo('normal', undefined, 'class="retrato" aria-hidden="true"')}<h1>Te han retado</h1><p class="gris" style="margin:0;max-width:300px;font-size:17px">Tu amigo acertó ${m[3]} de 10 en ${ZONAS[V.z].que}. Te tocan las mismas preguntas.</p></div><div class="panel" style="margin-top:0;display:grid;gap:10px"><button class="gordo" id="va">Acepto</button><button class="linea" id="no">Ahora no</button></div>`;
+  app.innerHTML = `<div class="fin">${yo('normal', 'class="retrato" aria-hidden="true"')}<h1>Te han retado</h1><p class="gris" style="margin:0;max-width:300px;font-size:17px">Tu amigo acertó ${m[3]} de 10 en ${ZONAS[V.z].que}. Te tocan las mismas preguntas.</p></div><div class="panel" style="margin-top:0;display:grid;gap:10px"><button class="gordo" id="va">Acepto</button><button class="linea" id="no">Ahora no</button></div>`;
   $('#va').onclick = () => reto(V.z, m[2], +m[3]); $('#no').onclick = () => mapa(true);
   return true;
 }

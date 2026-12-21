@@ -1,52 +1,41 @@
 // Motor de Oído Fino: notas, lecciones, preguntas y progreso. Sin pantalla ni sonido, para poder probarlo solo.
 // Una nota es un número de semitonos desde do central: 0 = do, 4 = mi, 12 = do agudo.
 const Motor = (() => {
-  const NOTAS = [
-    ['do', 'C', '#E57A5C', '#9C4330'], ['do#', 'C#', '#A9BBB9', '#647C7B', 'reb', 'Db'], ['re', 'D', '#D99A5B', '#94602B'], ['re#', 'D#', '#A9BBB9', '#647C7B', 'mib', 'Eb'],
-    ['mi', 'E', '#E2AE3F', '#9A7022'], ['fa', 'F', '#8DB54A', '#577B30'], ['fa#', 'F#', '#A9BBB9', '#647C7B', 'solb', 'Gb'], ['sol', 'G', '#6FB4D6', '#3B7796'],
-    ['sol#', 'G#', '#A9BBB9', '#647C7B', 'lab', 'Ab'], ['la', 'A', '#A3A0D8', '#66639E'], ['la#', 'A#', '#A9BBB9', '#647C7B', 'sib', 'Bb'], ['si', 'B', '#D991AE', '#985470']
-  ].map(([n, l, color, oscuro, n2, l2]) => ({ n, l, color, oscuro, n2, l2 }));
+  const NOTAS = [['do', 'C'], ['do#', 'C#', 'reb', 'Db'], ['re', 'D'], ['re#', 'D#', 'mib', 'Eb'], ['mi', 'E'], ['fa', 'F'], ['fa#', 'F#', 'solb', 'Gb'], ['sol', 'G'], ['sol#', 'G#', 'lab', 'Ab'], ['la', 'A'], ['la#', 'A#', 'sib', 'Bb'], ['si', 'B']].map(([n, l, n2, l2]) => ({ n, l, n2, l2 }));
   const nota = i => NOTAS[((i % 12) + 12) % 12];
   const hz = i => 261.6256 * 2 ** (i / 12);
   const INTERVALOS = { 2: 'Segunda', 4: 'Tercera', 5: 'Cuarta', 7: 'Quinta', 9: 'Sexta', 11: 'Séptima', 12: 'Octava' };
 
   const claves = (tipo, ...xs) => xs.map(x => tipo + ':' + x);
-  const mas = (...xs) => claves('cmp', ...xs.flatMap(x => x ? [x, -x] : [0]));
-  // Cada lección: nombre, claves que puede preguntar y lo que explica la garza
+  // `id` no cambia aunque se quiten o muevan mundos: es la llave del progreso guardado. Cada lección: nombre, claves que puede preguntar y lo que explica la texto
   const ZONAS = [
-    { nombre: 'La Charca de Medianoche', que: 'agudas y graves', mundo: 'charca', final: 'La gran croada', lecciones: [
-      ['Trueno y silbido', 'muy lejos', mas(12, 9), 'Aguda es como un silbido, grave como un trueno. Suenan dos notas y tú dices si la segunda es más aguda o más grave.'],
-      ['Dos orillas', 'más cerca', mas(7, 5), 'Truco: tararea la primera nota. Si para llegar a la segunda tienes que subir la voz, es más aguda.'],
-      ['Salto corto', 'un saltito', mas(4, 3), 'Ahora el salto es corto. Escúchalas otra vez si dudas, no hay prisa ni vidas.'],
-      ['Por un pelo', 'casi iguales', mas(2, 1), 'Estas dos son vecinas en el piano. Fíjate en si la segunda tira hacia arriba o hacia abajo.'],
-      ['¿Eco o trampa?', '¿es la misma?', mas(7, 3, 1, 0), 'Cuidado: a veces la segunda es la misma nota. Si no notas ningún movimiento, es igual.']] },
-    { nombre: 'Teatro Medialuz', que: 'notas sueltas', mundo: 'teatro', final: 'Noche de estreno', lecciones: [
+    { id: 1, nombre: 'Teatro Medialuz', que: 'notas sueltas', mundo: 'teatro', final: 'Noche de estreno', lecciones: [
       ['Se abre el telón', 'do y sol', claves('nota', 0, 7), 'Aquí decimos do, re, mi. En acordes y canciones verás letras. La es la A, y desde ahí sigues el abecedario.'],
-      ['El trío estelar', 'do, mi y sol', claves('nota', 0, 4, 7), 'Siempre suena antes un do. Compara: mi está cerca de do y sol queda bastante más arriba.'],
+      ['El trío estelar', 'do, mi y sol', claves('nota', 0, 4, 7), 'Siempre suena antes un do, para comparar: mi está cerca de do y sol queda bastante más arriba.'],
       ['Entra re', 'se añade re', claves('nota', 0, 2, 4, 7), 'Re está pegada a do: es el paso más corto que vas a oír aquí.'],
       ['El giro de fa', 'se añade fa', claves('nota', 0, 2, 4, 5, 7), 'Fa vive justo encima de mi, sin tecla negra en medio. Suena como si quisiera bajar a mi.'],
       ['Reparto completo', 'se añaden la y si', claves('nota', 0, 2, 4, 5, 7, 9, 11), 'Si suena a tensión, como que pide subir al siguiente do. La es más tranquila.']] },
-    { nombre: 'Cine Eclipse', que: 'intervalos', mundo: 'cine', final: 'Sesión doble', lecciones: [
+    { id: 2, nombre: 'Cine Eclipse', que: 'intervalos', mundo: 'cine', final: 'Sesión doble', lecciones: [
       ['Plano general', 'quinta y octava', claves('int', 7, 12), 'Un intervalo es la distancia entre dos notas. En la octava, las dos parecen la misma nota, una más aguda.'],
       ['Primer plano', 'la tercera', claves('int', 4, 7, 12), 'La tercera es un salto corto y dulce, como de do a mi. La quinta suena abierta, como de do a sol.'],
       ['¡Acción!', 'la cuarta', claves('int', 4, 5, 7, 12), 'La cuarta se parece a la quinta, pero suena a arranque, como de do a fa.'],
       ['Cámara lenta', 'la segunda', claves('int', 2, 4, 5, 7, 12), 'La segunda es un solo paso, como de do a re. Es el salto más corto de esta zona.'],
       ['Final abierto', 'sexta y séptima', claves('int', 2, 4, 5, 7, 9, 11, 12), 'La séptima roza la octava sin llegar y por eso suena tensa. La sexta es amplia y suave.']] },
-    { nombre: 'Club La Séptima', que: 'acordes y melodías', mundo: 'club', final: 'Jam final', lecciones: [
+    { id: 3, nombre: 'Club La Séptima', que: 'acordes y melodías', mundo: 'club', final: 'Jam final', lecciones: [
       ['Luz y sombra', 'mayor o menor', claves('arp', 'mayor', 'menor'), 'Un acorde son varias notas a la vez. El mayor suele sonar más luminoso y el menor más oscuro. Primero van de una en una.'],
       ['De golpe', 'todas a la vez', claves('acorde', 'mayor', 'menor'), 'Ahora las tres notas suenan juntas. No intentes separarlas: quédate con la sensación.'],
       ['Primer riff', 'tres notas', claves('mel', 3), 'Escucha la melodía y repítela en el piano. Siempre empieza en do.'],
       ['La réplica', 'cuatro notas', claves('mel', 4), 'Una nota más, y ahora también salen re y fa. Cántala por dentro antes de tocar.'],
       ['Solo sin red', 'cinco notas', claves('mel', 5), 'La más larga. Piensa en si cada nota sube o baja respecto a la anterior.']] },
-    { nombre: 'El Bosque de Ébano', que: 'teclas negras', mundo: 'bosque', final: 'Canto de ébano', lecciones: [
-      ['Entre dos ramas', 'medio paso', mas(1, 2), 'De una tecla a la de al lado, contando las negras, hay medio paso. Sostenido (#) es medio paso arriba y bemol (b) medio paso abajo.'],
+    { id: 4, nombre: 'El Bosque de Ébano', que: 'teclas negras', mundo: 'bosque', final: 'Canto de ébano', lecciones: [
+      ['Entre dos ramas', 'do y do#', claves('nota', 0, 1), 'De una tecla a la de al lado, contando las negras, hay medio paso. Sostenido (#) es medio paso arriba y bemol (b), medio paso abajo. Aquí solo sale do o su vecina negra.'],
       ['Doble nombre', 'do# o reb', claves('nota', 0, 1, 2), 'La negra entre do y re tiene dos nombres: do# si subes desde do, reb si bajas desde re. Suena igual.'],
       ['La nota azul', 're# o mib', claves('nota', 0, 2, 3, 4), 'Aquí está re#, que también se llama mib. Con el do suena a blues: por eso la llaman nota azul.'],
       ['El tritono', 'fa# o solb', claves('nota', 0, 5, 6, 7), 'Fa# o solb está justo a mitad de la octava. Con el do forma el tritono, el salto más inquieto de todos.'],
       ['Las dos últimas', 'sol# y la#', claves('nota', 0, 7, 8, 9, 10, 11), 'Quedan dos: sol# (lab) y la# (sib). Entre si y do no hay negra, y entre mi y fa tampoco.']] }
   ].map(z => {
-    const lecciones = z.lecciones.map(([nombre, que, claves, garza]) => ({ nombre, que, claves, garza }));
-    lecciones.push({ nombre: z.final, que: 'repaso', claves: [...new Set(lecciones.flatMap(l => l.claves))], garza: 'Todo lo de esta zona mezclado. Lo que más te ha costado saldrá más veces.' });
+    const lecciones = z.lecciones.map(([nombre, que, claves, texto]) => ({ nombre, que, claves, texto }));
+    lecciones.push({ nombre: z.final, que: 'repaso', claves: [...new Set(lecciones.flatMap(l => l.claves))], texto: 'Todo lo de esta zona mezclado. Lo que más te ha costado saldrá más veces.' });
     return { ...z, lecciones };
   });
 
@@ -65,12 +54,6 @@ const Motor = (() => {
     const [tipo, dato] = clave.split(':'), x = +dato, q = { clave, tipo };
     const lados = (a, b) => [{ n: [a], quien: 'a' }, { n: [b], quien: 'b' }];
     if (tipo === 'nota') return { ...q, buena: x, notas: [0, x], suena: lados(0, x), teclas: claves.filter(c => c.startsWith('nota:')).map(c => +c.slice(5)) };
-    if (tipo === 'cmp') {
-      const a = azar(Math.max(0, -x), Math.min(19, 19 - x), r);
-      const op = [['sube', 'Más aguda'], ['baja', 'Más grave']];
-      if (claves.includes('cmp:0')) op.push(['igual', 'Es la misma']);
-      return { ...q, buena: x > 0 ? 'sube' : x < 0 ? 'baja' : 'igual', notas: [a, a + x], suena: lados(a, a + x), opciones: op };
-    }
     if (tipo === 'int') {
       const a = azar(0, 7, r);
       return { ...q, buena: dato, notas: [a, a + x], suena: lados(a, a + x), opciones: claves.filter(c => c.startsWith('int:')).map(c => +c.slice(4)).sort((m, n) => m - n).map(n => ['' + n, INTERVALOS[n]]) };
@@ -89,7 +72,6 @@ const Motor = (() => {
     const [a, b] = q.notas, paso = n => ({ n: [n], quien: 'a' });
     if (q.tipo === 'int') return CANCIONES[b - a][1].map(n => paso(a + n));
     if (q.tipo === 'nota') return [0, 2, 4, 5, 7, 9, 11].filter(n => n < b).concat(b).map(paso);
-    if (q.tipo === 'cmp') return Array.from({ length: Math.abs(b - a) + 1 }, (_, i) => paso(a + Math.sign(b - a) * i));
     if (q.tipo === 'mel') return q.suena;
     return [...q.notas.map(paso), { n: q.notas, quien: 'abc' }];
   }
@@ -111,7 +93,7 @@ const Motor = (() => {
     return mazo;
   }
   // Dificultad que se adapta: `seguidas` son aciertos (+) o fallos (-) consecutivos
-  const dureza = (c, stats) => c.startsWith('cmp:') ? 1 / (Math.abs(+c.slice(4)) || .7) : stats[c] ? stats[c].fallo : .5;
+  const dureza = (c, stats) => stats[c] ? stats[c].fallo : .5;
   function ajusta(clave, claves, stats, seguidas, r = Math.random) {
     if (seguidas > -2 && seguidas < 3 || r() < .5) return clave;
     const orden = [...claves].sort((a, b) => dureza(a, stats) - dureza(b, stats));
@@ -162,16 +144,17 @@ const Motor = (() => {
   function limpia(d) {
     const p = nuevo(), num = (x, a, b) => Number.isFinite(x) && x >= a && x <= b, fecha = x => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x), pares = o => Object.entries(o && typeof o === 'object' ? o : {});
     if (!d || typeof d !== 'object') return p;
-    for (const [k, v] of pares(d.hechas)) if (/^[0-4]-[0-5]$/.test(k) && num(v, 0, 10)) p.hechas[k] = v;
-    for (const [k, v] of pares(d.stats)) if (/^(nota|cmp|int|mel):-?\d{1,2}$|^(arp|acorde):(mayor|menor)$/.test(k) && v && num(v.n, 1, 1e6) && num(v.fallo, 0, 1)) p.stats[k] = { n: v.n, b: num(v.b, 0, v.n) ? v.b : buenas({ n: v.n, fallo: v.fallo }), fallo: v.fallo };
+    for (const [k, v] of pares(d.hechas)) if (/^[1-4]-[0-5]$/.test(k) && num(v, 0, 10)) p.hechas[k] = v;
+    for (const [k, v] of pares(d.stats)) if (/^(nota|int|mel):\d{1,2}$|^(arp|acorde):(mayor|menor)$/.test(k) && v && num(v.n, 1, 1e6) && num(v.fallo, 0, 1)) p.stats[k] = { n: v.n, b: num(v.b, 0, v.n) ? v.b : buenas({ n: v.n, fallo: v.fallo }), fallo: v.fallo };
     for (const [k, v] of pares(d.dias)) if (fecha(k) && Array.isArray(v) && num(v[0], 0, 1e5) && num(v[1], 0, v[0])) p.dias[k] = [v[0], v[1]];
     if (fecha(d.ultimo) && num(d.racha, 0, 1e4)) { p.ultimo = d.ultimo; p.racha = d.racha; }
     if (fecha(d.reto)) p.reto = d.reto;
-    const a = d.ajustes; if (a && num(a.t, 0, 1e14) && num(a.puesto, -1, 4) && SONIDOS.some(s => s[0] === a.sonido)) p.ajustes = { t: a.t, puesto: a.puesto, sonido: a.sonido };
+    const a = d.ajustes; if (a && num(a.t, 0, 1e14) && num(a.puesto, -1, 3) && SONIDOS.some(s => s[0] === a.sonido)) p.ajustes = { t: a.t, puesto: a.puesto, sonido: a.sonido };
     return p;
   }
-  const siguiente = (p, z) => { const i = ZONAS[z].lecciones.findIndex((l, i) => !(z + '-' + i in p.hechas)); return i < 0 ? 5 : i; };
+  const llave = (z, l) => ZONAS[z].id + '-' + l;
+  const siguiente = (p, z) => { const i = ZONAS[z].lecciones.findIndex((_, i) => !(llave(z, i) in p.hechas)); return i < 0 ? 5 : i; };
 
-  return { ZONAS, INTERVALOS, SONIDOS, CANCIONES, nota, hz, semilla, pregunta, pista, baraja, ajusta, escucha, desvio, flojas, nuevo, dia, racha, buenas, apunta, termina, junta, limpia, siguiente };
+  return { ZONAS, INTERVALOS, SONIDOS, CANCIONES, nota, hz, semilla, pregunta, pista, baraja, ajusta, escucha, desvio, flojas, nuevo, dia, racha, buenas, apunta, termina, junta, limpia, llave, siguiente };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;
