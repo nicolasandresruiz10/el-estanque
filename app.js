@@ -161,7 +161,7 @@ function mapa(foco) {
 // ---------- explicación ----------
 function aprende() {
   entra('aprende');
-  const { z, l } = V, zona = ZONAS[z], L = zona.lecciones[l], teclas = [...new Set(L.claves.flatMap(c => c.startsWith('nota:') ? [+c.slice(5)] : c.startsWith('mel:') ? [0, 2, 4, 5, 7] : []))];
+  const { z, l } = V, zona = ZONAS[z], L = zona.lecciones[l], teclas = [...new Set(L.claves.flatMap(c => /^(nota|tecla):/.test(c) ? [+c.split(':')[1]] : c.startsWith('mel:') ? Motor.BLANCAS : []))].sort((a, b) => a - b);
   const ejemplos = [];
   if (!teclas.length) for (const c of L.claves) { const q = Motor.pregunta(c, L.claves, () => 0), t = q.opciones.find(o => o[0] === q.buena)[1]; if (!ejemplos.some(e => e.t === t)) ejemplos.push({ t, q }); }
   const abc = z === 0 && l === 0 ? `<div class="abc">${[9, 11, 0, 2, 4, 5, 7].map(n => `<span style="background:${COLOR[n]}"><b>${nota(n).l}</b>${nota(n).n}</span>`).join('')}</div>` : '';
@@ -172,7 +172,7 @@ ${teclas.length ? piano({ activas: teclas }) : `<div class="opciones" style="gri
   alTocar((n, t) => { destello(t); suena([{ n: [n] }]); });
   $$('.opcion').forEach(b => b.onclick = () => { const { q } = ejemplos[b.dataset.i]; suena(q.suena, ritmo(q)); });
   $('#salir').onclick = () => { suelta(); mapa(true); };
-  $('#practicar').onclick = () => empieza({ modo: 'leccion', z, l, claves: L.claves });
+  $('#practicar').onclick = () => empieza({ modo: 'leccion', z, l, claves: L.claves, elige: L.elige });
 }
 
 // ---------- sesiones de preguntas ----------
@@ -184,7 +184,7 @@ function empieza({ modo, z = V.z, l = -1, claves, mazo = Motor.baraja(claves, P.
 }
 function nuevaPregunta() {
   const m = S.mazo[S.i];
-  if (!m.q) { if (S.modo !== 'nivel' && !m.otra) m.c = Motor.ajusta(m.c, S.claves, P.stats, S.seguidas); m.q = Motor.pregunta(m.c, S.claves); }
+  if (!m.q) { if (S.modo !== 'nivel' && !m.otra) m.c = Motor.ajusta(m.c, S.claves, P.stats, S.seguidas); m.q = Motor.pregunta(m.c, S.claves, Math.random, S.elige); }
   S.q = m.q; S.resp = null; S.toques = []; S.pista = false;
 }
 // Mezcla lo que fallas con lo que se le parece: si solo saliera lo fallado, sabrías la respuesta sin escuchar
@@ -193,30 +193,36 @@ function paraRepasar() {
   return [...new Set(Motor.flojas(P.stats).flatMap(c => lecc.find(l => l.claves.includes(c))?.claves || []))];
 }
 const repasa = () => empieza({ modo: 'repaso', claves: paraRepasar() });
-function dosMinutos() { const c = paraRepasar(), claves = c.length ? c : ZONAS[0].lecciones[0].claves; empieza({ modo: 'dos', claves, mazo: Motor.baraja(claves, P.stats, 1) }); }
+function dosMinutos() { const c = paraRepasar(), claves = c.length ? c : ZONAS[0].lecciones[4].claves; empieza({ modo: 'dos', claves, mazo: Motor.baraja(claves, P.stats, 1) }); }
 function retoDelDia() { const c = 'mel:5', q = Motor.pregunta(c, [c], Motor.semilla('dia' + Motor.dia())); empieza({ modo: 'dia', z: ZONAS.findIndex(z => z.mundo === 'club'), claves: [c], mazo: [{ c, q }] }); }
 function nivel(z, pasadas = 0) { const claves = ZONAS[z].lecciones[5].claves; empieza({ modo: 'nivel', z, claves, mazo: ZONAS[z].lecciones.slice(0, 5).map(l => l.claves[Math.floor(Math.random() * l.claves.length)]), pasadas }); }
 function reto(z, semilla, rival) { const claves = ZONAS[z].lecciones[5].claves, r = Motor.semilla(semilla); empieza({ modo: 'reto', z, claves, mazo: Motor.baraja(claves, {}, 10, r).map(c => ({ c, q: Motor.pregunta(c, claves, r) })), semilla, rival }); }
 
 const PIDE = {
-  nota: ['¿Qué nota suena a oscuras?', 'Primero suena do. Luego, tócala en el piano.'],
+  nota: ['¿Qué nota suena a oscuras?', 'Luego, tócala en el piano.'],
+  tecla: ['¿Dónde está?', 'Búscala en el piano.'],
   int: ['¿Qué distancia hay entre las dos?', 'Fíjate en lo largo que es el salto.'],
   arp: ['¿Es mayor o menor?', 'Primero van sueltas y luego a la vez.'],
   acorde: ['¿Es mayor o menor?', 'Quédate con la sensación.'],
-  mel: ['Repite la melodía en el piano', 'Escucha y repite. Empieza siempre en do.']
+  mel: ['Repite la melodía en el piano', 'Escucha y repite.']
 };
-const PISTA = { nota: 'Sube desde do hasta la nota en sombra. Cuenta los pasos.', int: 'Una melodía que empieza con este salto.', arp: 'Más despacio, nota a nota.', acorde: 'El acorde, nota a nota.', mel: 'La melodía, más despacio.' };
+// Lo que se pide, con la nota de la que se parte
+const pide = q => { const [t, s] = PIDE[q.tipo], de = nota(q.notas[0]).n; return q.tipo === 'nota' ? [t, `Primero suena ${de}. ${s}`] : q.tipo === 'mel' ? [t, `${s} Empieza en ${de}.`] : q.tipo === 'tecla' ? [`Toca el ${de}`, `En letras, ${nota(q.buena).l}. ${s}`] : [t, s]; };
+const PISTA = { nota: 'De la primera a la de la sombra, tecla a tecla. Cuenta los pasos.', tecla: 'Cuenta desde do: do, re, mi...', int: 'Una melodía que empieza con este salto.', arp: 'Más despacio, nota a nota.', acorde: 'El acorde, nota a nota.', mel: 'La melodía, más despacio.' };
 function veredicto(q, r) {
-  const [a, b] = q.notas, bien = r === q.buena, de = `De ${nota(a).n} a ${nota(b).n}.`;
-  if (q.tipo === 'nota') return bien ? [`Eso es: ${nota(b).n}, la ${nota(b).l}`, b === 0 ? 'La misma que la de referencia.' : `${b === 1 ? '1 medio paso' : b + ' medios pasos'} por encima de do.`] : [`Era ${nota(b).n}, la ${nota(b).l}`, `Tocaste ${nota(r).n}, que es más ${r > b ? 'aguda' : 'grave'}. Compáralas.`];
-  if (q.tipo === 'int') return [(bien ? 'Eso es, una ' : 'Era una ') + INTERVALOS[q.buena].toLowerCase(), bien ? de : `Dijiste ${INTERVALOS[r].toLowerCase()}. ${de}`];
+  const [a, b] = q.notas, bien = r === q.buena;
+  const d = b - a, pasos = Math.abs(d) === 1 ? '1 medio paso' : Math.abs(d) + ' medios pasos';
+  if (q.tipo === 'tecla') return bien ? [`Eso es: ${nota(a).n}, la ${nota(a).l}`, 'Ya sabes dónde vive.'] : [`Ese era ${nota(r).n}`, `El ${nota(a).n} está más a la ${r > a ? 'izquierda' : 'derecha'}.`];
+  if (q.tipo === 'nota') return bien ? [`Eso es: ${nota(b).n}, la ${nota(b).l}`, `${pasos} por ${d > 0 ? 'encima' : 'debajo'} de ${nota(a).n}.`] : [`Era ${nota(b).n}, la ${nota(b).l}`, `Tocaste ${nota(r).n}, que es más ${r > b ? 'aguda' : 'grave'}. Compáralas.`];
+  if (q.tipo === 'int') { const de = `De ${nota(a).n} a ${nota(b).n}.`; return [(bien ? 'Eso es, una ' : 'Era una ') + INTERVALOS[q.buena].toLowerCase(), bien ? de : `Dijiste ${INTERVALOS[r].toLowerCase()}. ${de}`]; }
   if (q.tipo === 'mel') return [bien ? 'Melodía perfecta' : `Fallaste en la nota ${S.toques.length}`, q.notas.map(n => nota(n).n).join(', ')];
   return [(bien ? 'Eso es, ' : 'Era ') + q.buena, q.buena === 'mayor' ? 'La nota de en medio está más alta: suena más luminoso.' : 'La nota de en medio está más baja: suena más oscuro.'];
 }
 function escena(q, visto) {
   const mundo = app.dataset.mundo, [a, b] = q.notas;
   if (q.tipo === 'arp' || q.tipo === 'acorde') return [66, 195, 324].map((x, i) => foco(x, true, 58) + figura(mundo, 'abc'[i], x, 250, 136) + (visto ? letrero(x, 278, nota(q.notas[i]).n) : '')).join('');
-  const [la, lb] = q.tipo === 'nota' ? [nombre(0), nombre(b)] : q.tipo === 'mel' ? ['tú', q.notas.map(n => nota(n).n).join(' ')] : visto ? [nota(a).n, nota(b).n] : ['1ª', '2ª'];
+  if (q.tipo === 'tecla') return foco(195, true) + figura(mundo, 'b', 195, 250, 176) + letrero(195, 278, nombre(a));
+  const [la, lb] = q.tipo === 'nota' ? [nombre(a), nombre(b)] : q.tipo === 'mel' ? ['tú', q.notas.map(n => nota(n).n).join(' ')] : visto ? [nota(a).n, nota(b).n] : ['1ª', '2ª'];
   return foco(100, true) + foco(292, visto) + figura(mundo, 'a', 98, 250, 176) + figura(mundo, 'b', 294, 250, 176, { luz: visto, izq: true })
     + letrero(100, 278, la) + letrero(q.tipo === 'mel' && visto ? 282 : 292, 278, visto || q.tipo === 'int' ? lb : '?', !visto);
 }
@@ -224,8 +230,8 @@ function leccion(toca) {
   entra('leccion');
   const { q, resp, modo } = S, visto = resp !== null, bien = visto && resp === q.buena, reloj = modo === 'dos', cuenta = () => { const s = Math.max(0, Math.ceil((S.hasta - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   app.dataset.mundo = ZONAS[S.z].mundo;
-  const [t, s] = visto ? veredicto(q, resp) : PIDE[q.tipo];
-  const marcas = !visto ? {} : q.tipo === 'nota' ? { [resp]: 'mal', [q.buena]: 'bien' } : q.tipo === 'mel' && !bien ? { [S.toques.at(-1)]: 'mal', [q.notas[S.toques.length - 1]]: 'bien' } : {};
+  const [t, s] = visto ? veredicto(q, resp) : pide(q);
+  const marcas = !visto ? {} : /nota|tecla/.test(q.tipo) ? { [resp]: 'mal', [q.buena]: 'bien' } : q.tipo === 'mel' && !bien ? { [S.toques.at(-1)]: 'mal', [q.notas[S.toques.length - 1]]: 'bien' } : {};
   const avance = reloj ? (S.hasta - Date.now()) / 1200 : REPITE.includes(modo) ? S.hechas / S.total * 100 : S.i / S.total * 100;
   app.innerHTML = `<header class="fila"><button class="redondo" id="salir" aria-label="Salir">${ASPA}</button><div class="barra crece" role="progressbar" aria-label="Progreso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(avance)}"><i id="avance" style="width:${avance}%"></i></div><b id="cuenta">${reloj ? cuenta() : S.mazo[S.i].otra ? 'Otra vez' : modo === 'dia' ? 'Reto del día' : `${S.i + 1} de ${S.total}`}</b></header>
 <div class="escena">${sala(app.dataset.mundo, escena(q, visto) + (visto ? `<g class="asoma">${yo(bien ? 'feliz' : 'duda', 'x="143" y="2" width="104" height="104"')}</g>` : ''))}${visto || modo === 'nivel' ? '' : '<button class="pista" id="pista">Pista</button>'}</div>
@@ -235,9 +241,9 @@ ${q.teclas ? piano({ activas: q.teclas, marcas }) : `<div class="opciones" style
   $('#salir').onclick = () => { suelta(); sube(); if (modo === 'leccion') mapa(true); else { S = null; practicar(); } };
   $('#oir').onclick = () => suena(q.suena, ritmo(q));
   if (visto) { $('#sigue').onclick = avanza; $('#sigue').focus({ preventScroll: true }); alTocar((n, t) => { destello(t); suena([{ n: [n] }]); }); return; }
-  if ($('#pista')) $('#pista').onclick = () => { S.pista = true; avisa(PISTA[q.tipo]); suena(Motor.pista(q), q.tipo === 'mel' ? 1.1 : q.tipo === 'nota' ? .5 : .6); };
+  if ($('#pista')) $('#pista').onclick = () => { S.pista = true; avisa(PISTA[q.tipo]); suena(Motor.pista(q), q.tipo === 'mel' ? 1.1 : /nota|tecla/.test(q.tipo) ? .5 : .6); };
   $$('.opcion').forEach(b => b.onclick = () => responde(b.dataset.r));
-  alTocar(q.tipo === 'nota' ? responde : (n, t) => {
+  alTocar(/nota|tecla/.test(q.tipo) ? responde : (n, t) => {
     S.toques.push(n); destello(t);
     const i = S.toques.length;
     if (n !== q.notas[i - 1]) return responde('mal');
@@ -254,7 +260,7 @@ function responde(r) {
   if (bien) { S.hechas++; if (!carta.otra && !pista) S.aciertos++; }
   else { if (!S.falladas.includes(q.clave)) S.falladas.push(q.clave); if (REPITE.includes(S.modo)) S.mazo.push({ c: q.clave, q: S.modo === 'dia' ? q : null, otra: true }); }
   leccion();
-  if (q.tipo === 'nota') suena(bien ? [{ n: [r], quien: 'b' }] : [{ n: [r] }, { n: [q.buena], quien: 'b' }]);
+  if (/nota|tecla/.test(q.tipo)) suena(bien ? [{ n: [r], quien: 'b' }] : [{ n: [r] }, { n: [q.buena], quien: 'b' }]);
   else if (q.tipo === 'mel') { const ultima = S.toques.at(-1); suena(bien ? [{ n: [ultima], quien: 'a' }] : [{ n: [ultima], quien: 'a' }, { n: [], quien: '' }, ...q.suena], .65); }
   else if (!bien) suena(q.suena, ritmo(q)); else suelta();
 }
@@ -276,7 +282,7 @@ function avanza() {
 }
 
 // ---------- final ----------
-const enPalabras = c => { const [t, d] = c.split(':'); return t === 'nota' ? nota(+d).n : t === 'int' ? 'la ' + INTERVALOS[d].toLowerCase() : t === 'mel' ? `melodías de ${d}` : 'acorde ' + d; };
+const enPalabras = c => { const [t, d] = c.split(':'); return t === 'nota' ? nota(+d).n : t === 'tecla' ? `dónde está ${nota(+d).n}` : t === 'int' ? 'la ' + INTERVALOS[d].toLowerCase() : t === 'mel' ? `melodías de ${d}` : 'acorde ' + d; };
 const lista = cs => [...new Set(cs.map(enPalabras))].join(', ');
 function fin() {
   entra('fin'); suelta();
@@ -329,7 +335,7 @@ function escuchar() {
   const para = () => { vivo++; suelta(); voz.cancel(); cerrojo?.release().catch(() => {}); cerrojo = null; };
   const enciende = on => { $('#b').classList.toggle('luz', on); $$('.foco')[1].classList.toggle('on', on); };
   async function anda() {
-    const mio = ++vivo, sigo = () => mio === vivo, claves = ZONAS[z].lecciones[5].claves.filter(c => !c.startsWith('mel'));
+    const mio = ++vivo, sigo = () => mio === vivo, claves = ZONAS[z].lecciones[5].claves.filter(c => !/^(mel|tecla)/.test(c));
     navigator.wakeLock?.request('screen').then(c => sigo() ? cerrojo = c : c.release(), () => {});
     while (sigo()) {
       const q = Motor.pregunta(Motor.baraja(claves, P.stats, 1)[0], claves);
